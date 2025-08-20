@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APP CLOUDE CRM</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <!-- Vista inicial con 3 botones principales -->
+    <div class="compact-view" id="compactView">
+        <div class="header">
+            <div class="logo">
+                <img src="icon32.png" alt="Logo" class="logo-icon" onerror="this.style.display='none'">
+                <h1 class="title">APP CLOUDE CRM</h1>
+            </div>
+            <div class="status">
+                <span class="status-dot"></span>
+                <span>Listo</span>
+            </div>
+        </div>
+        
+        <div class="actions">
+            <button class="main-btn" id="resumirChatBtn">
+                <span class="btn-icon">📝</span>
+                <span class="btn-text">Resumir Chat</span>
+            </button>
+            
+            <button class="main-btn" id="crearSpeechBtn">
+                <span class="btn-icon">🎤</span>
+                <span class="btn-text">Crear Speech de Venta</span>
+            </button>
+            
+            <button class="history-btn" id="historialBtn">
+                <span class="btn-icon">📚</span>
+                <span class="btn-text">Historial</span>
+                <span class="badge" id="historyBadge" style="display: none;">10</span>
+            </button>
+            
+            <button class="secondary-btn" id="configBtn">
+                <span class="btn-icon">⚙️</span>
+                <span class="btn-text">Configuración</span>
+            </button>
+        </div>
+        
+        <div class="history-list" id="historyList" style="display: none;">
+            <div class="history-list-header">
+                <h3>Últimas 10 consultas</h3>
+                <button class="close-history" id="closeHistoryList">✕</button>
+            </div>
+            <div class="history-list-content" id="historyListContent">
+                <!-- Las últimas 10 consultas se mostrarán aquí -->
+            </div>
+        </div>
+        
+        <div class="footer">
+            <span class="version">v1.0.0</span>
+            <button class="credits-btn" id="creditsBtn">Claude by RAY ALVARADO</button>
+        </div>
+    </div>
+
+    <!-- Ventana de Resumen (800x700px) -->
+    <div class="modal-overlay" id="modalOverlay" style="display: none;">
+        <div class="modal-container">
+            <!-- Header -->
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span class="modal-icon">📊</span>
+                    <span>Resumen de Conversación</span>
+                </div>
+                <button class="close-button" id="closeBtn">✕</button>
+            </div>
+            
+            <!-- Content Area para mostrar HTML del webhook -->
+            <div class="modal-content" id="modalContent">
+                <div id="summaryContent" class="webhook-response-area">
+                    <!-- El HTML devuelto por el webhook se mostrará aquí -->
+                </div>
+            </div>
+            
+            <!-- 4 Botones de Acción Post-Webhook según especificaciones -->
+            <div class="action-buttons">
+                <button class="action-btn btn-notes" id="btnCrearNota">
+                    <span>📋</span>
+                    <span>Crear Nota</span>
+                </button>
+                <button class="action-btn btn-task" id="btnCrearTarea">
+                    <span>✅</span>
+                    <span>Crear Tarea</span>
+                </button>
+                <button class="action-btn btn-copy" id="btnCopiar">
+                    <span>📋</span>
+                    <span>Copiar</span>
+                </button>
+                <button class="action-btn btn-email" id="btnEnviarEmail">
+                    <span>📧</span>
+                    <span>Enviar Email</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal de Configuración -->
+    <div class="config-overlay" id="configOverlay" style="display: none;">
+        <div class="config-modal">
+            <div class="config-header">
+                <h3>⚙️ Configuración del Webhook</h3>
+                <button class="close-config" id="closeConfigBtn">✕</button>
+            </div>
+            <div class="config-content">
+                <div class="config-field">
+                    <label for="webhookUrl">URL del Webhook:</label>
+                    <input type="url" id="webhookUrl" placeholder="https://tu-servidor.com/webhook" class="config-input">
+                </div>
+                <div class="config-buttons">
+                    <button class="test-btn" id="testWebhookBtn">🧪 Probar Conexión</button>
+                    <button class="save-btn" id="saveConfigBtn">💾 Guardar</button>
+                </div>
+                <div class="config-status" id="configStatus"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="popup.js"></script>
+</body>
+</html>

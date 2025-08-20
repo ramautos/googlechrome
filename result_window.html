@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APP CLOUDE CRM - Resultado</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #333;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .header {
+            height: 50px;
+            padding: 0 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            color: white;
+        }
+        
+        .title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .close-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+        
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background-color: #f9f9f9;
+        }
+        
+        .webhook-response {
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: inherit;
+            line-height: 1.5;
+            overflow-y: auto;
+        }
+        
+        .actions {
+            padding: 15px;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            border-top: 1px solid #e0e0e0;
+            height: 80px;
+            flex-shrink: 0;
+        }
+        
+        .action-btn {
+            flex: 1;
+            height: 50px;
+            padding: 0 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: white;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+            position: relative;
+        }
+        
+        .action-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .footer {
+            padding: 12px 15px;
+            background: #f0f0f0;
+            text-align: center;
+            font-size: 10px;
+            color: #666;
+            border-top: 1px solid #e0e0e0;
+            flex-shrink: 0;
+        }
+        
+        /* Loader styles */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            color: white;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loader-text {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .loader-counter {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-notes { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .btn-task { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .btn-copy { background: linear-gradient(135deg, #6b7280, #4b5563); }
+        .btn-email { background: linear-gradient(135deg, #10b981, #059669); }
+        
+        .action-btn span:first-child {
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">
+            <span>📊</span>
+            <span>APP CLOUDE CRM - Resultado</span>
+        </div>
+        <button class="close-btn" onclick="window.close()">✕</button>
+    </div>
+    
+    <div class="content">
+        <div class="webhook-response" id="webhookContent">
+            <!-- El contenido HTML se cargará aquí -->
+        </div>
+    </div>
+    
+    <div class="actions">
+        <button class="action-btn btn-notes" id="btnCrearNota" onclick="enviarCrearNota()">
+            <span>📋</span>
+            <span>Crear Nota</span>
+        </button>
+        <button class="action-btn btn-task" id="btnCrearTarea" onclick="enviarCrearTarea()">
+            <span>✅</span>
+            <span>Crear Tarea</span>
+        </button>
+        <button class="action-btn btn-copy" id="btnCopiar" onclick="copyToClipboard()">
+            <span>📋</span>
+            <span>Copiar</span>
+        </button>
+        <button class="action-btn btn-email" id="btnEmail" onclick="sendEmail()">
+            <span>📧</span>
+            <span>Enviar Email</span>
+        </button>
+    </div>
+    
+    <div class="footer">
+        Claude by RAY ALVARADO
+    </div>
+    
+    <!-- Loader overlay -->
+    <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <div class="loader-text" id="loaderText">Procesando...</div>
+        <div class="loader-counter" id="loaderCounter">0 segundos</div>
+    </div>
+    
+    <script src="result_window.js"></script>
+</body>
+</html>
