@@ -1,0 +1,66 @@
+{
+  "name": "app-cloude-crm",
+  "version": "1.0.0",
+  "description": "Chrome Extension CRM with n8n webhook integration",
+  "main": "background.js",
+  "scripts": {
+    "start": "npm run dev",
+    "dev": "nodemon -e js,html,css,json -x 'echo \"Files changed - reload extension manually\"'",
+    "dev:reload": "node scripts/reload-extension.js",
+    
+    "build": "npm run clean && npm run copy-files && npm run package",
+    "build:prod": "npm run clean && npm run copy-files && npm run optimize && npm run package",
+    
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    
+    "lint": "eslint *.js --fix",
+    "lint:check": "eslint *.js",
+    
+    "clean": "rm -rf dist/ *.zip && mkdir -p dist",
+    "copy-files": "cp *.html *.css *.js *.json *.png dist/ 2>/dev/null || true",
+    "optimize": "npm run minify:js && npm run minify:css",
+    "minify:js": "for file in dist/*.js; do [ -f \"$file\" ] && npx terser \"$file\" -o \"$file\" --compress --mangle || true; done",
+    "minify:css": "for file in dist/*.css; do [ -f \"$file\" ] && npx clean-css-cli \"$file\" -o \"$file\" || true; done",
+    "package": "zip -r app_cloude_crm.zip dist/",
+    
+    "validate": "npm run lint:check && npm run test",
+    "validate:manifest": "node -e 'JSON.parse(require(\"fs\").readFileSync(\"manifest.json\")); console.log(\"✅ Manifest válido\")'",
+    
+    "pre-commit": "npm run lint && npm run validate:manifest",
+    "prepare": "npm run validate:manifest"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
+    "@babel/core": "^7.23.0",
+    "@babel/preset-env": "^7.23.0",
+    "babel-jest": "^29.7.0",
+    "nodemon": "^3.0.2",
+    "terser": "^5.24.0",
+    "clean-css-cli": "^5.6.2",
+    "@types/chrome": "^0.0.251"
+  },
+  "keywords": [
+    "chrome-extension",
+    "crm",
+    "n8n",
+    "webhook",
+    "automation"
+  ],
+  "author": "Ray Alvarado",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "."
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  },
+  "browserslist": [
+    "last 2 Chrome versions"
+  ]
+}

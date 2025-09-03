@@ -3,76 +3,182 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>APP CLOUDE CRM - Resultado</title>
-    <link rel="stylesheet" href="popup.css">
-    <style>
-        /* Forzar tamaño completo para ventana separada */
-        body {
-            width: 100vw !important;
-            height: 100vh !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: hidden !important;
-        }
-        
-        .modal-overlay {
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
-            display: flex !important;
-            opacity: 1 !important;
-            visibility: visible !important;
-        }
-        
-        .modal-container {
-            width: 100% !important;
-            height: 100% !important;
-        }
-    </style>
+    <title>APP CLOUDE CRM - Análisis de Cliente</title>
+    <link rel="stylesheet" href="result_window.css">
 </head>
 <body>
-    <div class="modal-overlay show">
-        <div class="modal-container">
-            <div class="modal-header">
-                <div class="modal-title">
-                    <span class="modal-icon">📊</span>
-                    <span>Resumen de Conversación</span>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <div class="logo-icon">📊</div>
+                    <h1>Análisis CRM</h1>
                 </div>
-                <button class="close-button" id="closeBtn">✕</button>
+                <div class="header-actions">
+                    <button id="refreshBtn" class="action-btn secondary" title="Actualizar datos">
+                        <span>🔄</span>
+                    </button>
+                    <button id="exportBtn" class="action-btn secondary" title="Exportar reporte">
+                        <span>📋</span>
+                    </button>
+                    <button id="closeBtn" class="action-btn close" title="Cerrar ventana">
+                        <span>✕</span>
+                    </button>
+                </div>
             </div>
-            
-            <div class="modal-content" id="modalContent">
-                <div id="summaryContent" class="webhook-response-area">
-                    <div class="loading-indicator">
-                        <div class="spinner"></div>
-                        <p>Cargando contenido...</p>
+        </header>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="loading-container">
+            <div class="loading-spinner"></div>
+            <p>Cargando análisis...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="error-container" style="display: none;">
+            <div class="error-icon">⚠️</div>
+            <h3>Error al cargar los datos</h3>
+            <p id="errorMessage">No se pudieron cargar los datos del análisis</p>
+            <button id="retryBtn" class="action-btn primary">Reintentar</button>
+        </div>
+
+        <!-- Main Content -->
+        <main id="mainContent" class="main-content" style="display: none;">
+            <!-- Client Summary Card -->
+            <section class="summary-card">
+                <div class="client-header">
+                    <div class="client-info">
+                        <h2 id="clientName" class="client-name">Cliente</h2>
+                        <div class="client-details">
+                            <span id="productInfo" class="product-tag">Producto</span>
+                            <span id="vendorInfo" class="vendor-tag">Vendedor</span>
+                        </div>
+                    </div>
+                    <div class="risk-indicator">
+                        <div id="riskBadge" class="risk-badge">
+                            <span id="riskLevel">RIESGO</span>
+                        </div>
+                        <div class="probability">
+                            <span id="probability" class="probability-value">0%</span>
+                            <span class="probability-label">Probabilidad</span>
+                        </div>
                     </div>
                 </div>
+                <div class="timestamp">
+                    <span id="analysisDate">Análisis generado</span>
+                </div>
+            </section>
+
+            <!-- Analysis Sections -->
+            <div class="analysis-grid">
+                <!-- Estado Actual -->
+                <section class="analysis-section">
+                    <h3 class="section-title">
+                        <span class="section-icon">📊</span>
+                        Estado Actual
+                    </h3>
+                    <div id="estadoActual" class="section-content"></div>
+                </section>
+
+                <!-- Diagnóstico -->
+                <section class="analysis-section">
+                    <h3 class="section-title">
+                        <span class="section-icon">🔍</span>
+                        Diagnóstico
+                    </h3>
+                    <div id="diagnostico" class="section-content"></div>
+                </section>
+
+                <!-- Análisis del Cliente -->
+                <section class="analysis-section">
+                    <h3 class="section-title">
+                        <span class="section-icon">👤</span>
+                        Análisis del Cliente
+                    </h3>
+                    <div id="analisisCliente" class="section-content"></div>
+                </section>
+
+                <!-- Cronología -->
+                <section class="analysis-section">
+                    <h3 class="section-title">
+                        <span class="section-icon">🕐</span>
+                        Cronología
+                    </h3>
+                    <div id="cronologia" class="section-content timeline"></div>
+                </section>
+
+                <!-- Evaluación -->
+                <section class="analysis-section">
+                    <h3 class="section-title">
+                        <span class="section-icon">⭐</span>
+                        Evaluación
+                    </h3>
+                    <div id="evaluacion" class="section-content"></div>
+                </section>
+
+                <!-- Información Comunicada -->
+                <section class="analysis-section">
+                    <h3 class="section-title">
+                        <span class="section-icon">💬</span>
+                        Información Comunicada
+                    </h3>
+                    <div id="informacionComunicada" class="section-content"></div>
+                </section>
             </div>
-            
-            <div class="action-buttons">
-                <button class="action-btn btn-notes" id="btnCrearNota">
-                    <span>📋</span>
-                    <span>Crear Nota</span>
+
+            <!-- Plan de Acción -->
+            <section class="action-plan-section">
+                <h3 class="section-title">
+                    <span class="section-icon">🎯</span>
+                    Plan de Acción
+                </h3>
+                <div id="planAccion" class="action-plan-content"></div>
+            </section>
+
+            <!-- Pronóstico -->
+            <section class="forecast-section">
+                <h3 class="section-title">
+                    <span class="section-icon">📈</span>
+                    Pronóstico
+                </h3>
+                <div id="pronostico" class="forecast-content"></div>
+            </section>
+
+            <!-- Actions Footer -->
+            <footer class="actions-footer">
+                <button id="createNoteBtn" class="action-btn primary">
+                    <span>📝</span>
+                    Crear Nota CRM
                 </button>
-                <button class="action-btn btn-task" id="btnCrearTarea">
+                <button id="createTaskBtn" class="action-btn primary">
                     <span>✅</span>
-                    <span>Crear Tarea</span>
+                    Crear Tarea
                 </button>
-                <button class="action-btn btn-copy" id="btnCopiar">
+                <button id="copyReportBtn" class="action-btn secondary">
                     <span>📋</span>
-                    <span>Copiar</span>
+                    Copiar Reporte
                 </button>
-                <button class="action-btn btn-email" id="btnEnviarEmail">
+                <button id="emailReportBtn" class="action-btn secondary">
                     <span>📧</span>
-                    <span>Enviar Email</span>
+                    Enviar por Email
                 </button>
-            </div>
+            </footer>
+        </main>
+
+        <!-- Success Toast -->
+        <div id="successToast" class="toast success-toast">
+            <span class="toast-icon">✅</span>
+            <span id="successMessage">Acción completada</span>
+        </div>
+
+        <!-- Error Toast -->
+        <div id="errorToast" class="toast error-toast">
+            <span class="toast-icon">❌</span>
+            <span id="errorToastMessage">Ha ocurrido un error</span>
         </div>
     </div>
-    
+
     <script src="result_window.js"></script>
 </body>
 </html>

@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "APP CLOUDE CRM",
+  "version": "1.0.1",
+  "description": "Sistema CRM seguro para análisis de conversaciones con IA",
+  
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  
+  "host_permissions": [
+    "https://ray.cloude.es/*",
+    "https://*.cloude.es/*"
+  ],
+  
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none';"
+  },
+  
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "APP CLOUDE CRM - Análisis IA Seguro",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  
+  "background": {
+    "service_worker": "background-secure.js"
+  },
+  
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*",
+        "http://localhost:*/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  
+  "web_accessible_resources": [
+    {
+      "resources": ["config.js"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  
+  "minimum_chrome_version": "88"
+}

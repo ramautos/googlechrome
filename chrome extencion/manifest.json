@@ -6,10 +6,7 @@
   "permissions": [
     "activeTab",
     "storage",
-    "scripting",
-    "tabs",
-    "clipboardWrite",
-    "windows"
+    "tabs"
   ],
   "host_permissions": [
     "https://*/*",
@@ -25,6 +22,12 @@
       "128": "icon128.png"
     }
   },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
   "background": {
     "service_worker": "background.js"
   },
@@ -33,18 +36,6 @@
       "matches": ["<all_urls>"],
       "js": ["content.js"],
       "run_at": "document_end"
-    }
-  ],
-  "icons": {
-    "16": "icon16.png",
-    "32": "icon32.png",
-    "48": "icon48.png",
-    "128": "icon128.png"
-  },
-  "web_accessible_resources": [
-    {
-      "resources": ["popup.html", "popup.css", "popup.js", "result_window.html", "result_window.js"],
-      "matches": ["<all_urls>"]
     }
   ]
 }

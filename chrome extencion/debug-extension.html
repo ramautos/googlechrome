@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔧 Debug APP CLOUDE CRM</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .debug-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .section {
+            padding: 25px;
+            border-bottom: 1px solid #eee;
+        }
+        .section:last-child { border-bottom: none; }
+        h1 { margin: 0; font-size: 2em; }
+        h2 { color: #333; border-left: 4px solid #667eea; padding-left: 15px; }
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .status-card {
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .status-success { background: #d4edda; border-left: 5px solid #28a745; }
+        .status-warning { background: #fff3cd; border-left: 5px solid #ffc107; }
+        .status-error { background: #f8d7da; border-left: 5px solid #dc3545; }
+        .status-info { background: #d1ecf1; border-left: 5px solid #17a2b8; }
+        .log-area {
+            background: #1a1a1a;
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin: 15px 0;
+        }
+        .test-button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 8px;
+            transition: all 0.3s ease;
+        }
+        .test-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .diagnostic-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        .diagnostic-table th, .diagnostic-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .diagnostic-table th {
+            background: #f8f9fa;
+            font-weight: bold;
+        }
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 15px;
+            font-family: monospace;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="debug-container">
+        <div class="header">
+            <h1>🔧 Debug APP CLOUDE CRM</h1>
+            <p>Herramientas de diagnóstico para la extensión</p>
+        </div>
+
+        <div class="section">
+            <h2>📊 Estado General</h2>
+            <div class="status-grid">
+                <div class="status-card status-info">
+                    <h4>🌐 URL Actual</h4>
+                    <p id="currentUrl">Detectando...</p>
+                </div>
+                <div class="status-card status-info">
+                    <h4>📄 Título</h4>
+                    <p id="currentTitle">Detectando...</p>
+                </div>
+                <div class="status-card status-info">
+                    <h4>🕒 Timestamp</h4>
+                    <p id="timestamp">Detectando...</p>
+                </div>
+                <div class="status-card" id="webhookStatus">
+                    <h4>🔗 Webhook</h4>
+                    <p id="webhookUrl">https://ray.cloude.es/webhook/resumenai</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🧪 Pruebas de Conectividad</h2>
+            <button class="test-button" onclick="testWebhookDirect()">🔗 Test Webhook Directo</button>
+            <button class="test-button" onclick="testExtensionAPI()">📱 Test API Extensión</button>
+            <button class="test-button" onclick="testStorage()">💾 Test Storage</button>
+            <button class="test-button" onclick="clearLogs()">🗑️ Limpiar Logs</button>
+        </div>
+
+        <div class="section">
+            <h2>📋 Logs de Diagnóstico</h2>
+            <div id="logArea" class="log-area">[🏁 Debug iniciado]\n</div>
+        </div>
+
+        <div class="section">
+            <h2>📊 Información de Diagnóstico</h2>
+            <table class="diagnostic-table">
+                <thead>
+                    <tr>
+                        <th>Componente</th>
+                        <th>Estado</th>
+                        <th>Detalles</th>
+                    </tr>
+                </thead>
+                <tbody id="diagnosticTable">
+                    <tr>
+                        <td>Chrome Extensions API</td>
+                        <td><span id="chromeApiStatus">🔄 Verificando...</span></td>
+                        <td id="chromeApiDetails">-</td>
+                    </tr>
+                    <tr>
+                        <td>Storage Local</td>
+                        <td><span id="storageStatus">🔄 Verificando...</span></td>
+                        <td id="storageDetails">-</td>
+                    </tr>
+                    <tr>
+                        <td>Conectividad Red</td>
+                        <td><span id="networkStatus">🔄 Verificando...</span></td>
+                        <td id="networkDetails">-</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>🔍 Datos de Prueba</h2>
+            <div class="code-block">
+                <strong>Payload típico:</strong><br>
+                <pre id="samplePayload"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let logCounter = 0;
+
+        function log(message, level = 'INFO') {
+            const logArea = document.getElementById('logArea');
+            const timestamp = new Date().toLocaleTimeString();
+            logCounter++;
+            
+            const colors = {
+                'INFO': '#00ff00',
+                'SUCCESS': '#00ff7f',
+                'WARNING': '#ffff00',
+                'ERROR': '#ff4444',
+                'DEBUG': '#00bfff'
+            };
+            
+            const entry = `[${timestamp}] [${level}] ${message}\n`;
+            logArea.innerHTML += entry;
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        function updateStatus(elementId, status, className) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                element.textContent = status;
+                element.className = className;
+            }
+        }
+
+        function initializePage() {
+            // Información básica de la página
+            document.getElementById('currentUrl').textContent = window.location.href;
+            document.getElementById('currentTitle').textContent = document.title;
+            document.getElementById('timestamp').textContent = new Date().toLocaleString();
+            
+            // Datos de ejemplo
+            const sampleData = {
+                accion: "resumir",
+                url_completa: window.location.href,
+                titulo_pagina: document.title,
+                timestamp: new Date().toISOString(),
+                user_agent: navigator.userAgent.substring(0, 100) + "..."
+            };
+            
+            document.getElementById('samplePayload').textContent = JSON.stringify(sampleData, null, 2);
+            
+            log('🚀 Página de debug inicializada correctamente');
+            
+            // Verificaciones automáticas
+            checkChromeAPI();
+            checkStorage();
+        }
+
+        function checkChromeAPI() {
+            try {
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    updateStatus('chromeApiStatus', '✅ Disponible', 'status-success');
+                    document.getElementById('chromeApiDetails').textContent = 'API de Chrome disponible';
+                    log('✅ Chrome Extensions API detectada correctamente', 'SUCCESS');
+                } else {
+                    updateStatus('chromeApiStatus', '❌ No disponible', 'status-error');
+                    document.getElementById('chromeApiDetails').textContent = 'Esta página debe ejecutarse como extensión';
+                    log('❌ Chrome Extensions API no disponible - ejecutar como extensión', 'ERROR');
+                }
+            } catch (error) {
+                updateStatus('chromeApiStatus', '❌ Error', 'status-error');
+                document.getElementById('chromeApiDetails').textContent = error.message;
+                log('❌ Error verificando Chrome API: ' + error.message, 'ERROR');
+            }
+        }
+
+        function checkStorage() {
+            try {
+                if (typeof chrome !== 'undefined' && chrome.storage) {
+                    chrome.storage.local.get(['webhookUrl'], function(result) {
+                        if (chrome.runtime.lastError) {
+                            log('❌ Error accediendo a storage: ' + chrome.runtime.lastError.message, 'ERROR');
+                            updateStatus('storageStatus', '❌ Error', 'status-error');
+                        } else {
+                            log('✅ Storage accesible. URL: ' + (result.webhookUrl || 'no configurada'), 'SUCCESS');
+                            updateStatus('storageStatus', '✅ Funcional', 'status-success');
+                            document.getElementById('storageDetails').textContent = 'Webhook URL: ' + (result.webhookUrl || 'default');
+                        }
+                    });
+                } else {
+                    updateStatus('storageStatus', '❌ No disponible', 'status-error');
+                    log('❌ Chrome Storage no disponible', 'ERROR');
+                }
+            } catch (error) {
+                updateStatus('storageStatus', '❌ Error', 'status-error');
+                log('❌ Error verificando Storage: ' + error.message, 'ERROR');
+            }
+        }
+
+        async function testWebhookDirect() {
+            log('🔗 Iniciando test directo del webhook...', 'INFO');
+            updateStatus('networkStatus', '🔄 Probando...', 'status-warning');
+            
+            const testData = {
+                accion: "test_debug",
+                url_completa: window.location.href,
+                titulo_pagina: document.title,
+                timestamp: new Date().toISOString(),
+                user_agent: navigator.userAgent
+            };
+            
+            try {
+                const response = await fetch('https://ray.cloude.es/webhook/resumenai', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'User-Agent': 'DEBUG-APP-CLOUDE-CRM/1.0'
+                    },
+                    body: JSON.stringify(testData)
+                });
+                
+                const responseText = await response.text();
+                
+                if (response.ok) {
+                    log(`✅ Webhook respondió: ${response.status} ${response.statusText}`, 'SUCCESS');
+                    log(`📄 Contenido recibido: ${responseText.length} caracteres`, 'SUCCESS');
+                    log(`📋 Respuesta: ${responseText.substring(0, 200)}${responseText.length > 200 ? '...' : ''}`, 'DEBUG');
+                    updateStatus('networkStatus', '✅ Conectado', 'status-success');
+                    document.getElementById('networkDetails').textContent = `HTTP ${response.status}, ${responseText.length} chars`;
+                    
+                    if (responseText.trim().length === 0) {
+                        log('⚠️ ADVERTENCIA: El webhook devuelve respuesta vacía', 'WARNING');
+                        document.getElementById('webhookStatus').className = 'status-card status-warning';
+                    } else {
+                        document.getElementById('webhookStatus').className = 'status-card status-success';
+                    }
+                } else {
+                    log(`❌ Error HTTP: ${response.status} ${response.statusText}`, 'ERROR');
+                    updateStatus('networkStatus', `❌ Error ${response.status}`, 'status-error');
+                }
+            } catch (error) {
+                log(`❌ Error de red: ${error.message}`, 'ERROR');
+                updateStatus('networkStatus', '❌ Sin conexión', 'status-error');
+                document.getElementById('networkDetails').textContent = error.message;
+            }
+        }
+
+        function testExtensionAPI() {
+            log('📱 Probando API de extensión...', 'INFO');
+            
+            if (typeof chrome === 'undefined' || !chrome.runtime) {
+                log('❌ Chrome Extension API no disponible. Abrir como extensión.', 'ERROR');
+                return;
+            }
+            
+            try {
+                chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+                    if (chrome.runtime.lastError) {
+                        log('❌ Error obteniendo tabs: ' + chrome.runtime.lastError.message, 'ERROR');
+                        return;
+                    }
+                    
+                    if (tabs && tabs.length > 0) {
+                        log(`✅ Tab detectado: ${tabs[0].url}`, 'SUCCESS');
+                        log(`📄 Título: ${tabs[0].title}`, 'SUCCESS');
+                        
+                        // Test mensaje al background
+                        chrome.runtime.sendMessage({
+                            tipo: 'webhook',
+                            url: 'https://ray.cloude.es/webhook/resumenai',
+                            datos: {
+                                accion: 'test_extension',
+                                url_completa: tabs[0].url,
+                                titulo_pagina: tabs[0].title,
+                                timestamp: new Date().toISOString()
+                            }
+                        }, function(response) {
+                            if (chrome.runtime.lastError) {
+                                log('❌ Error enviando mensaje: ' + chrome.runtime.lastError.message, 'ERROR');
+                                return;
+                            }
+                            
+                            log('✅ Mensaje enviado al background script', 'SUCCESS');
+                            log(`📤 Respuesta: ${JSON.stringify(response)}`, 'DEBUG');
+                        });
+                    } else {
+                        log('❌ No se detectaron tabs activos', 'ERROR');
+                    }
+                });
+            } catch (error) {
+                log('❌ Error en API de extensión: ' + error.message, 'ERROR');
+            }
+        }
+
+        function testStorage() {
+            log('💾 Probando Chrome Storage...', 'INFO');
+            
+            if (typeof chrome === 'undefined' || !chrome.storage) {
+                log('❌ Chrome Storage no disponible', 'ERROR');
+                return;
+            }
+            
+            const testData = {
+                debugTest: true,
+                timestamp: new Date().toISOString()
+            };
+            
+            chrome.storage.local.set(testData, function() {
+                if (chrome.runtime.lastError) {
+                    log('❌ Error guardando en storage: ' + chrome.runtime.lastError.message, 'ERROR');
+                    return;
+                }
+                
+                log('✅ Datos guardados en storage correctamente', 'SUCCESS');
+                
+                chrome.storage.local.get(['debugTest', 'webhookUrl'], function(result) {
+                    if (chrome.runtime.lastError) {
+                        log('❌ Error leyendo storage: ' + chrome.runtime.lastError.message, 'ERROR');
+                        return;
+                    }
+                    
+                    log('✅ Datos leídos desde storage:', 'SUCCESS');
+                    log(`📋 webhookUrl: ${result.webhookUrl || 'no configurada'}`, 'DEBUG');
+                    log(`📋 debugTest: ${result.debugTest}`, 'DEBUG');
+                });
+            });
+        }
+
+        function clearLogs() {
+            document.getElementById('logArea').innerHTML = '[🧹 Logs limpiados]\n';
+            logCounter = 0;
+            log('🚀 Debug reiniciado', 'INFO');
+        }
+
+        // Inicializar cuando se carga la página
+        document.addEventListener('DOMContentLoaded', initializePage);
+    </script>
+</body>
+</html>

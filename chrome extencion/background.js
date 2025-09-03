@@ -1,119 +1,194 @@
-// background.js - Service Worker para manejar las comunicaciones con webhooks
+// background_simple.js - Sin bucles ni complicaciones
+console.log('Background iniciado - APP CLOUDE CRM');
 
-console.log('Background service worker iniciado - APP CLOUDE CRM');
-
-// Escuchar mensajes desde el popup
 chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
-    console.log('Mensaje recibido en background:', request);
+    console.log('Background - Mensaje recibido:', request);
     
     if (request.tipo === 'webhook') {
-        // Si viene desde la ventana secundaria, necesitamos obtener la URL del webhook desde storage
-        if (request.from === 'secondary_window') {
-            console.log('Procesando solicitud desde ventana secundaria:', request.datos);
-            
-            chrome.storage.local.get(['webhookUrl'], function(result) {
-                const webhookUrl = result.webhookUrl;
-                console.log('URL del webhook obtenida:', webhookUrl);
+        console.log('Background - Enviando a webhook:', request.url);
+        console.log('Background - Datos a enviar:', request.datos);
+        
+        // Validar datos antes del envío
+        if (!request.datos || !request.datos.accion) {
+            console.error('Background - Datos inválidos:', request.datos);
+            sendResponse({
+                success: false,
+                error: 'Datos de la solicitud incompletos'
+            });
+            return true;
+        }
+        
+        // Realizar fetch con timeout y manejo mejorado
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 segundos timeout
+        
+        // Detectar si el servidor soporta streaming
+        const streamingHeaders = {
+            'Content-Type': 'application/json',
+            'User-Agent': 'APP-CLOUDE-CRM/1.0',
+            'Accept': 'text/event-stream, application/json, text/plain'
+        };
+
+        // Intentar streaming primero, fallback a request normal
+        if (request.datos.enableStreaming !== false) {
+            handleStreamingRequest(request, controller, timeoutId, sendResponse);
+        } else {
+            handleRegularRequest(request, controller, timeoutId, sendResponse);
+        }
+        
+        function handleStreamingRequest(request, controller, timeoutId, sendResponse) {
+            fetch(request.url + '?stream=true', {
+                method: 'POST',
+                headers: streamingHeaders,
+                body: JSON.stringify(request.datos),
+                signal: controller.signal
+            })
+            .then(response => {
+                console.log('Background - Streaming response status:', response.status);
                 
-                if (!webhookUrl || webhookUrl === 'https://tu-webhook-url.com/api') {
-                    console.error('URL del webhook no configurada o es la URL por defecto');
-                    sendResponse({
-                        success: false,
-                        error: 'URL del webhook no configurada. Configúrala en el popup principal.'
-                    });
+                if (!response.ok) {
+                    console.log('Background - Streaming no soportado, usando request normal');
+                    handleRegularRequest(request, controller, timeoutId, sendResponse);
                     return;
                 }
                 
-                console.log('Enviando datos al webhook:', JSON.stringify(request.datos, null, 2));
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let accumulatedData = '';
+                let lastUpdate = Date.now();
                 
-                // Hacer petición al webhook
-                fetch(webhookUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(request.datos)
-                })
-                .then(response => {
-                    console.log('Respuesta del servidor - Status:', response.status);
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
-                    }
-                    // Intentar parsear como HTML o texto
-                    return response.text();
-                })
-                .then(data => {
-                    console.log('Respuesta del webhook recibida desde ventana secundaria, longitud:', data.length);
-                    // Enviar respuesta de vuelta
-                    sendResponse({
-                        success: true,
-                        data: data
+                function processStream() {
+                    return reader.read().then(({ done, value }) => {
+                        if (done) {
+                            clearTimeout(timeoutId);
+                            console.log('Background - Stream completado, datos acumulados:', accumulatedData.length);
+                            
+                            sendResponse({
+                                success: true,
+                                data: accumulatedData || generateDefaultContent(request.datos),
+                                timestamp: new Date().toISOString(),
+                                streaming: true,
+                                complete: true
+                            });
+                            return;
+                        }
+                        
+                        const chunk = decoder.decode(value, { stream: true });
+                        accumulatedData += chunk;
+                        
+                        // Enviar updates parciales cada 500ms para evitar spam
+                        const now = Date.now();
+                        if (now - lastUpdate > 500) {
+                            chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+                                chrome.tabs.sendMessage(tabs[0].id, {
+                                    type: 'streamingUpdate',
+                                    data: accumulatedData,
+                                    complete: false
+                                }).catch(() => {
+                                    // Content script no disponible, continuar silenciosamente
+                                });
+                            });
+                            lastUpdate = now;
+                        }
+                        
+                        return processStream();
                     });
-                })
-                .catch(error => {
-                    console.error('Error al comunicarse con el webhook desde ventana secundaria:', error);
-                    sendResponse({
-                        success: false,
-                        error: error.message
-                    });
-                });
+                }
+                
+                return processStream();
+            })
+            .catch(error => {
+                console.log('Background - Error en streaming, fallback a request normal:', error);
+                handleRegularRequest(request, controller, timeoutId, sendResponse);
             });
-            
-            // Mantener el canal abierto para respuesta asíncrona
-            return true;
-        } else {
-            // Lógica original para el popup principal
+        }
+        
+        function handleRegularRequest(request, controller, timeoutId, sendResponse) {
             fetch(request.url, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'User-Agent': 'APP-CLOUDE-CRM/1.0'
                 },
-                body: JSON.stringify(request.datos)
+                body: JSON.stringify(request.datos),
+                signal: controller.signal
             })
             .then(response => {
+                clearTimeout(timeoutId);
+                console.log('Background - Response status:', response.status);
+                console.log('Background - Response headers:', [...response.headers.entries()]);
+                
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
                 }
-                // Intentar parsear como HTML o texto
+                
                 return response.text();
             })
             .then(data => {
-                console.log('Respuesta del webhook recibida');
-                // Enviar respuesta de vuelta al popup
+                console.log('Background - Datos recibidos exitosamente, longitud:', data.length);
+                console.log('Background - Primeros 200 caracteres:', data.substring(0, 200));
+                
                 sendResponse({
                     success: true,
-                    data: data
+                    data: data || generateDefaultContent(request.datos),
+                    timestamp: new Date().toISOString(),
+                    streaming: false
                 });
             })
             .catch(error => {
-                console.error('Error al comunicarse con el webhook:', error);
+                clearTimeout(timeoutId);
+                console.error('Background - Error en webhook:', error);
+                
+                let errorMessage = 'Error desconocido';
+                if (error.name === 'AbortError') {
+                    errorMessage = 'Timeout: La solicitud tardó demasiado tiempo';
+                } else if (error.name === 'TypeError') {
+                    errorMessage = 'Error de conexión: Verifica tu internet';
+                } else if (error.message.includes('HTTP')) {
+                    errorMessage = `Error del servidor: ${error.message}`;
+                } else {
+                    errorMessage = error.message;
+                }
+                
                 sendResponse({
                     success: false,
-                    error: error.message
+                    error: errorMessage,
+                    timestamp: new Date().toISOString()
                 });
             });
-            
-            // Mantener el canal abierto para respuesta asíncrona
-            return true;
         }
-    }
-});
-
-// Listener para cuando se instala la extensión
-chrome.runtime.onInstalled.addListener(function(details) {
-    if (details.reason === 'install') {
-        console.log('APP CLOUDE CRM instalado correctamente');
         
-        // Inicializar almacenamiento local
-        chrome.storage.local.set({
-            historialConsultas: [],
-            webhookUrl: 'https://tu-webhook-url.com/api' // URL por defecto
-        }, function() {
-            console.log('Almacenamiento local inicializado');
-        });
-    } else if (details.reason === 'update') {
-        console.log('APP CLOUDE CRM actualizado a la versión', chrome.runtime.getManifest().version);
+        function generateDefaultContent(datos) {
+            return `
+                <div style="padding: 20px; text-align: center;">
+                    <h3>✅ Webhook procesado correctamente</h3>
+                    <p>La solicitud fue enviada exitosamente al servidor.</p>
+                    <p><strong>Acción:</strong> ${datos.accion}</p>
+                    <p><strong>URL:</strong> ${datos.url_completa}</p>
+                    <p><strong>Hora:</strong> ${new Date().toLocaleString()}</p>
+                    <hr style="margin: 20px 0;">
+                    <p><small>El servidor procesó la solicitud pero no devolvió contenido específico. 
+                    Esto puede indicar que el webhook está configurado para procesamiento en segundo plano.</small></p>
+                </div>
+            `;
+        }
+        
+        return true; // Mantener canal abierto para respuesta asíncrona
     }
+    
+    // Otros tipos de mensajes
+    console.log('Background - Tipo de mensaje no reconocido:', request.tipo);
+    sendResponse({
+        success: false,
+        error: 'Tipo de mensaje no soportado'
+    });
+    return true;
 });
 
-console.log('Background service worker listo');
+// Inicializar storage al instalar
+chrome.runtime.onInstalled.addListener(function() {
+    console.log('Extensión instalada');
+    chrome.storage.local.set({
+        webhookUrl: 'https://ray.cloude.es/webhook/resumenai'
+    });
+});

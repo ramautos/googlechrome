@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Webhook - APP CLOUDE CRM</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; text-align: center; }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border-left: 4px solid #007cba;
+            background: #f9f9f9;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        button {
+            background: #007cba;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #005a85; }
+        .log-area {
+            background: #000;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🧪 Test Webhook - APP CLOUDE CRM</h1>
+        
+        <div class="test-section">
+            <h3>📊 Información de la Página</h3>
+            <p><strong>URL:</strong> <span id="currentUrl"></span></p>
+            <p><strong>Título:</strong> <span id="currentTitle"></span></p>
+            <p><strong>Timestamp:</strong> <span id="currentTime"></span></p>
+        </div>
+        
+        <div class="test-section">
+            <h3>🔧 Controles de Prueba</h3>
+            <button onclick="testWebhook('resumir')">🔍 Test Resumir Chat</button>
+            <button onclick="testWebhook('speech_de_venta')">📢 Test Speech de Venta</button>
+            <button onclick="clearLog()">🗑️ Limpiar Log</button>
+        </div>
+        
+        <div class="test-section">
+            <h3>📋 Log de Pruebas</h3>
+            <div id="logArea" class="log-area"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>📈 Estadísticas</h3>
+            <div class="status info">
+                <span>Pruebas realizadas: <span id="testCount">0</span></span> |
+                <span>Exitosas: <span id="successCount">0</span></span> |
+                <span>Fallidas: <span id="errorCount">0</span></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let testCount = 0;
+        let successCount = 0;
+        let errorCount = 0;
+
+        function updatePageInfo() {
+            document.getElementById('currentUrl').textContent = window.location.href;
+            document.getElementById('currentTitle').textContent = document.title;
+            document.getElementById('currentTime').textContent = new Date().toLocaleString();
+        }
+
+        function log(message, type = 'info') {
+            const logArea = document.getElementById('logArea');
+            const timestamp = new Date().toLocaleTimeString();
+            const colorMap = {
+                info: '#0ff',
+                success: '#0f0',
+                error: '#f00',
+                warning: '#ff0'
+            };
+            
+            logArea.innerHTML += `<div style="color: ${colorMap[type] || '#0ff'}">
+                [${timestamp}] ${message}
+            </div>`;
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        function updateStats() {
+            document.getElementById('testCount').textContent = testCount;
+            document.getElementById('successCount').textContent = successCount;
+            document.getElementById('errorCount').textContent = errorCount;
+        }
+
+        function testWebhook(action) {
+            testCount++;
+            log(`🚀 Iniciando test para acción: ${action}`, 'info');
+            
+            const testData = {
+                accion: action,
+                url_completa: window.location.href,
+                titulo_pagina: document.title,
+                timestamp: new Date().toISOString(),
+                user_agent: navigator.userAgent
+            };
+            
+            log(`📤 Datos a enviar: ${JSON.stringify(testData, null, 2)}`, 'info');
+            
+            fetch('https://ray.cloude.es/webhook/resumenai', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'User-Agent': 'TEST-APP-CLOUDE-CRM/1.0'
+                },
+                body: JSON.stringify(testData)
+            })
+            .then(response => {
+                log(`📨 Respuesta HTTP: ${response.status} ${response.statusText}`, 
+                    response.ok ? 'success' : 'error');
+                return response.text();
+            })
+            .then(data => {
+                successCount++;
+                log(`✅ Webhook exitoso! Datos recibidos: ${data.length} caracteres`, 'success');
+                log(`📄 Contenido: ${data.substring(0, 200)}...`, 'success');
+                updateStats();
+            })
+            .catch(error => {
+                errorCount++;
+                log(`❌ Error en webhook: ${error.message}`, 'error');
+                updateStats();
+            });
+        }
+
+        function clearLog() {
+            document.getElementById('logArea').innerHTML = '';
+            log('🧹 Log limpiado', 'info');
+        }
+
+        // Inicializar
+        updatePageInfo();
+        log('🏁 Página de test cargada correctamente', 'success');
+        log('💡 Esta página simula el comportamiento del webhook sin usar la extensión', 'info');
+    </script>
+</body>
+</html>
